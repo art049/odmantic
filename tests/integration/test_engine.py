@@ -5,6 +5,7 @@ from bson import ObjectId as BsonObjectId
 from inline_snapshot import snapshot
 from motor.motor_asyncio import AsyncIOMotorClient
 from pymongo import MongoClient
+from pymongo.collation import Collation
 
 from odmantic.bson import ObjectId
 from odmantic.engine import AIOEngine, SyncEngine
@@ -923,6 +924,40 @@ def test_sync_only_tuple_of_embedded_set_on_save(
             {"a": "world"},
         ]
     }
+
+
+async def test_find_collation(aio_engine: AIOEngine):
+    ten = PersonModel(first_name="10", last_name="Smith")
+    two = PersonModel(first_name="2", last_name="Smith")
+    await aio_engine.save_all([ten, two])
+    sort = PersonModel.first_name
+    collation = Collation(locale="en", numericOrdering=True)
+
+    assert await aio_engine.find(PersonModel, sort=sort) == [ten, two]
+    async with aio_engine.session() as session:
+        assert await session.find(PersonModel, sort=sort, collation=collation) == [
+            two,
+            ten,
+        ]
+        assert (
+            await session.find_one(PersonModel, sort=sort, collation=collation) == two
+        )
+
+
+def test_sync_find_collation(sync_engine: SyncEngine):
+    ten = PersonModel(first_name="10", last_name="Smith")
+    two = PersonModel(first_name="2", last_name="Smith")
+    sync_engine.save_all([ten, two])
+    sort = PersonModel.first_name
+    collation = Collation(locale="en", numericOrdering=True)
+
+    assert list(sync_engine.find(PersonModel, sort=sort)) == [ten, two]
+    with sync_engine.session() as session:
+        assert list(session.find(PersonModel, sort=sort, collation=collation)) == [
+            two,
+            ten,
+        ]
+        assert session.find_one(PersonModel, sort=sort, collation=collation) == two
 
 
 async def test_find_sort_asc(

@@ -16,6 +16,7 @@ from typing import (
 
 from motor.motor_asyncio import AsyncIOMotorClientSession
 from pymongo.client_session import ClientSession
+from pymongo.collation import Collation
 
 import odmantic.engine as ODMEngine
 from odmantic.query import QueryExpression
@@ -31,6 +32,7 @@ class AIOSessionBase(metaclass=ABCMeta):
             QueryExpression, Dict, bool
         ],  # bool: allow using binary operators with mypy
         sort: Optional[Any] = None,
+        collation: Optional[Collation] = None,
         skip: int = 0,
         limit: Optional[int] = None,
     ) -> ODMEngine.AIOCursor[ODMEngine.ModelType]:
@@ -40,6 +42,7 @@ class AIOSessionBase(metaclass=ABCMeta):
             model: model to perform the operation on
             *queries: query filter to apply
             sort: sort expression
+            collation: language-specific rules for string comparisons
             skip: number of document to skip
             limit: maximum number of instance fetched
 
@@ -51,6 +54,7 @@ class AIOSessionBase(metaclass=ABCMeta):
             model,
             *queries,
             sort=sort,
+            collation=collation,
             skip=skip,
             limit=limit,
             session=self.engine._get_session(self),
@@ -63,6 +67,7 @@ class AIOSessionBase(metaclass=ABCMeta):
             QueryExpression, Dict, bool
         ],  # bool: allow using binary operators w/o plugin
         sort: Optional[Any] = None,
+        collation: Optional[Collation] = None,
     ) -> Optional[ODMEngine.ModelType]:
         """Search for a Model instance matching the query filter provided
 
@@ -70,6 +75,7 @@ class AIOSessionBase(metaclass=ABCMeta):
             model: model to perform the operation on
             *queries: query filter to apply
             sort: sort expression
+            collation: language-specific rules for string comparisons
 
         Raises:
             DocumentParsingError: unable to parse the resulting document
@@ -82,7 +88,11 @@ class AIOSessionBase(metaclass=ABCMeta):
         -->
         """
         return await self.engine.find_one(
-            model, *queries, sort=sort, session=self.engine._get_session(self)
+            model,
+            *queries,
+            sort=sort,
+            collation=collation,
+            session=self.engine._get_session(self),
         )
 
     async def count(
@@ -379,6 +389,7 @@ class SyncSessionBase(metaclass=ABCMeta):
             QueryExpression, Dict, bool
         ],  # bool: allow using binary operators with mypy
         sort: Optional[Any] = None,
+        collation: Optional[Collation] = None,
         skip: int = 0,
         limit: Optional[int] = None,
     ) -> ODMEngine.SyncCursor[ODMEngine.ModelType]:
@@ -388,6 +399,7 @@ class SyncSessionBase(metaclass=ABCMeta):
             model: model to perform the operation on
             *queries: query filter to apply
             sort: sort expression
+            collation: language-specific rules for string comparisons
             skip: number of document to skip
             limit: maximum number of instance fetched
 
@@ -399,6 +411,7 @@ class SyncSessionBase(metaclass=ABCMeta):
             model,
             *queries,
             sort=sort,
+            collation=collation,
             skip=skip,
             limit=limit,
             session=self.engine._get_session(self),
@@ -411,6 +424,7 @@ class SyncSessionBase(metaclass=ABCMeta):
             QueryExpression, Dict, bool
         ],  # bool: allow using binary operators w/o plugin
         sort: Optional[Any] = None,
+        collation: Optional[Collation] = None,
     ) -> Optional[ODMEngine.ModelType]:
         """Search for a Model instance matching the query filter provided
 
@@ -418,6 +432,7 @@ class SyncSessionBase(metaclass=ABCMeta):
             model: model to perform the operation on
             *queries: query filter to apply
             sort: sort expression
+            collation: language-specific rules for string comparisons
 
         Raises:
             DocumentParsingError: unable to parse the resulting document
@@ -430,7 +445,11 @@ class SyncSessionBase(metaclass=ABCMeta):
         -->
         """
         return self.engine.find_one(
-            model, *queries, sort=sort, session=self.engine._get_session(self)
+            model,
+            *queries,
+            sort=sort,
+            collation=collation,
+            session=self.engine._get_session(self),
         )
 
     def count(

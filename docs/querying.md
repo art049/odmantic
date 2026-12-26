@@ -311,3 +311,21 @@ We can sort instances based on the content of their embedded models.
     ```python linenums="1" hl_lines="5 13 17"
     --8<-- "querying/embedded_sort.py"
     ```
+
+### Collation
+
+Pass a PyMongo `Collation` to `find` or `find_one` to control how MongoDB compares
+strings when filtering and sorting. For example, if publisher names include
+"Publisher 2" and "Publisher 10", numeric ordering places "Publisher 2" first.
+
+```python
+from pymongo.collation import Collation
+
+publishers = await engine.find(
+    Publisher,
+    sort=Publisher.name,
+    collation=Collation(locale="en", numericOrdering=True),
+)
+```
+
+Omit `collation` to use the collection's default comparison rules.

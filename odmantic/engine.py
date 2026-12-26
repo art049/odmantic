@@ -21,6 +21,7 @@ from typing import (
 import pymongo
 from pymongo import MongoClient
 from pymongo.client_session import ClientSession
+from pymongo.collation import Collation
 from pymongo.collection import Collection
 from pymongo.command_cursor import CommandCursor
 from pymongo.database import Database
@@ -437,6 +438,7 @@ class AIOEngine(BaseEngine):
             QueryExpression, Dict, bool
         ],  # bool: allow using binary operators with mypy
         sort: Optional[Any] = None,
+        collation: Optional[Collation] = None,
         skip: int = 0,
         limit: Optional[int] = None,
         session: AIOSessionType = None,
@@ -447,6 +449,7 @@ class AIOEngine(BaseEngine):
             model: model to perform the operation on
             *queries: query filter to apply
             sort: sort expression
+            collation: language-specific rules for string comparisons
             skip: number of document to skip
             limit: maximum number of instance fetched
             session: an optional session to use for the operation
@@ -472,7 +475,7 @@ class AIOEngine(BaseEngine):
         )
         collection = self.get_collection(model)
         motor_cursor = collection.aggregate(
-            pipeline, session=self._get_session(session)
+            pipeline, collation=collation, session=self._get_session(session)
         )
         return AIOCursor(model, motor_cursor)
 
@@ -483,6 +486,7 @@ class AIOEngine(BaseEngine):
             QueryExpression, Dict, bool
         ],  # bool: allow using binary operators w/o plugin
         sort: Optional[Any] = None,
+        collation: Optional[Collation] = None,
         session: AIOSessionType = None,
     ) -> Optional[ModelType]:
         """Search for a Model instance matching the query filter provided
@@ -491,6 +495,7 @@ class AIOEngine(BaseEngine):
             model: model to perform the operation on
             *queries: query filter to apply
             sort: sort expression
+            collation: language-specific rules for string comparisons
             session: an optional session to use for the operation
 
         Raises:
@@ -506,7 +511,9 @@ class AIOEngine(BaseEngine):
         """
         if not lenient_issubclass(model, Model):
             raise TypeError("Can only call find_one with a Model class")
-        results = await self.find(model, *queries, sort=sort, limit=1, session=session)
+        results = await self.find(
+            model, *queries, sort=sort, collation=collation, limit=1, session=session
+        )
         if len(results) == 0:
             return None
         return results[0]
@@ -847,6 +854,7 @@ class SyncEngine(BaseEngine):
             QueryExpression, Dict, bool
         ],  # bool: allow using binary operators with mypy
         sort: Optional[Any] = None,
+        collation: Optional[Collation] = None,
         skip: int = 0,
         limit: Optional[int] = None,
         session: SyncSessionType = None,
@@ -857,6 +865,7 @@ class SyncEngine(BaseEngine):
             model: model to perform the operation on
             *queries: query filter to apply
             sort: sort expression
+            collation: language-specific rules for string comparisons
             skip: number of document to skip
             limit: maximum number of instance fetched
             session: an optional session to use for the operation
@@ -881,7 +890,9 @@ class SyncEngine(BaseEngine):
             limit=limit,
         )
         collection = self.get_collection(model)
-        cursor = collection.aggregate(pipeline, session=self._get_session(session))
+        cursor = collection.aggregate(
+            pipeline, collation=collation, session=self._get_session(session)
+        )
         return SyncCursor(model, cursor)
 
     def find_one(
@@ -891,6 +902,7 @@ class SyncEngine(BaseEngine):
             QueryExpression, Dict, bool
         ],  # bool: allow using binary operators w/o plugin
         sort: Optional[Any] = None,
+        collation: Optional[Collation] = None,
         session: SyncSessionType = None,
     ) -> Optional[ModelType]:
         """Search for a Model instance matching the query filter provided
@@ -899,6 +911,7 @@ class SyncEngine(BaseEngine):
             model: model to perform the operation on
             *queries: query filter to apply
             sort: sort expression
+            collation: language-specific rules for string comparisons
             session: an optional session to use for the operation
 
         Raises:
@@ -914,7 +927,16 @@ class SyncEngine(BaseEngine):
         """
         if not lenient_issubclass(model, Model):
             raise TypeError("Can only call find_one with a Model class")
-        results = list(self.find(model, *queries, sort=sort, limit=1, session=session))
+        results = list(
+            self.find(
+                model,
+                *queries,
+                sort=sort,
+                collation=collation,
+                limit=1,
+                session=session,
+            )
+        )
         if len(results) == 0:
             return None
         return results[0]
